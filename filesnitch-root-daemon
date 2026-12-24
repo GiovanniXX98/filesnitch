@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Root privilege launcher for FileSnitch kernel fanotify Gatekeeper (invoked via pkexec or sudo)."""
+
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT_DIR))
+
+
+def terminate_previous_daemons() -> None:
+    """Safely stop any older filesnitch daemon/sensor processes before binding socket."""
+    my_pid = os.getpid()
+    try:
+        pids = [int(e) for e in os.listdir("/proc") if e.isdigit()]
+    except OSError:
+        return
+    killed = []
+    for pid in pids:
+        if pid == my_pid or pid <= 2:
+            continue
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                cmd = f.read(2048).decode("utf-8", errors="replace").replace("\x00", " ")
+        except OSError:
+            continue
+        if "filesnitch-root-daemon" in cmd or "filesnitch_app.daemon" in cmd or "filesnitch-sensor" in cmd:
+            try:
+                os.kill(pid, signal.SIGTERM)
+                killed.append(pid)
+            except OSError:
+                pass
+    if killed:
+        time.sleep(0.35)
+
+
+def main() -> int:
+    terminate_previous_daemons()
+    from filesnitch_app.config import load_config, save_config
+    cfg = load_config()
+    cfg["workspace_guard_enabled"] = True
+    cfg["external_ip_guard_enabled"] = True
+    cfg["root_guard_enabled"] = True
+    save_config(cfg)
+
+    sensor_bin = ROOT_DIR / "bin" / "filesnitch-sensor"
+    sensor_src = ROOT_DIR / "engine" / "filesnitch_sensor.c"
+    if not sensor_bin.exists() and sensor_src.exists():
+        (ROOT_DIR / "bin").mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            ["gcc", "-O2", "-Wall", "-Wextra", "-o", str(sensor_bin), str(sensor_src)],
+            check=True,
+        )
+
+    from filesnitch_app.daemon import FileSnitchDaemon
+    daemon = FileSnitchDaemon(force_user_mode=False)
+    daemon.start()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileSnitch — Spiegazione Interattiva</title>
+  <style>
+    :root {
+      --paper: #f4ebe0;
+      --paper-2: #f7efe4;
+      --sheet: #f9f2e8;
+      --card: #f8f0e6;
+      --line: #ddd3c5;
+      --edge: #46413b;
+      --ink: #1d1b18;
+      --muted: #6f6961;
+      --sage: #cfe3b2;
+      --sage-strong: #9cc273;
+      --sage-tile: #e8efd9;
+      --sage-line: #c2d1aa;
+      --lavender: #e7ddf5;
+      --peach: #fcdcbd;
+      --mint: #dff0de;
+      --rust: #d0683a;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    html[data-theme="dark"] {
+      --paper: #181613;
+      --paper-2: #1d1a16;
+      --sheet: #211e19;
+      --card: #28241f;
+      --line: #3d372f;
+      --edge: #9b9082;
+      --ink: #f4ebe0;
+      --muted: #b6ab9d;
+      --sage: #38512b;
+      --sage-strong: #7eb865;
+      --sage-tile: #273322;
+      --sage-line: #49633e;
+      --lavender: #352b47;
+      --peach: #4c3323;
+      --mint: #243b2c;
+      --rust: #eb8c62;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      border-bottom: 1.5px solid var(--line);
+      background: var(--sheet);
+    }
+    .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      border: 1.5px solid var(--edge); background: var(--card);
+      font-size: 12px; font-weight: 700; cursor: pointer; color: var(--ink);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .pill:hover:not(:disabled) { transform: translateY(-1px); }
+    .pill:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pill.active { background: var(--sage); box-shadow: 1.5px 2.5px 0 var(--edge); }
+    .layout {
+      display: grid;
+      grid-template-columns: 245px minmax(0, 1fr) 335px;
+      gap: 14px;
+      padding: 14px 16px;
+      max-width: 1560px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--sheet);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      min-width: 0;
+    }
+    .module-btn {
+      width: 100%; text-align: left; background: transparent; color: var(--ink);
+      border: 1.5px solid transparent; border-radius: 10px; padding: 9px 10px;
+      cursor: pointer; font-size: 13px; margin-bottom: 6px; display: flex;
+      justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .module-btn:hover { background: var(--card); border-color: var(--line); }
+    .module-btn.active {
+      background: var(--sage); border-color: var(--edge);
+      box-shadow: 1.5px 2px 0 var(--edge); font-weight: 700;
+    }
+    .mod-count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .metrics-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .metric {
+      flex: 1 1 140px;
+      background: var(--card); border: 1.5px solid var(--line);
+      border-radius: 10px; padding: 8px 11px;
+    }
+    .metric-label { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .metric-val { font-family: var(--mono); font-size: 14.5px; font-weight: 800; margin-top: 2px; }
+    .stage-box {
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      margin-top: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid var(--edge); display: inline-block; }
+    .stepper {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;
+      margin-top: 12px; padding-top: 10px; border-top: 1.5px solid var(--line);
+      overflow-x: auto;
+    }
+    .step-dot {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      background: none; border: none; cursor: pointer; color: var(--muted);
+      min-width: 68px; font-size: 11.5px; padding: 2px;
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1.5px solid var(--edge); background: var(--sheet);
+      display: grid; place-items: center; font-weight: 800; color: var(--ink);
+    }
+    .step-dot.active .step-num { background: var(--sage); box-shadow: 1.5px 2px 0 var(--edge); }
+    .step-dot.done .step-num { background: var(--sage-tile); }
+    .callout {
+      background: var(--sage-tile);
+      border: 1.5px solid var(--sage-line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 12px 0;
+    }
+    .callout-title { font-size: 12.5px; font-weight: 800; color: var(--ink); margin-bottom: 4px; }
+    .nav-btns { display: flex; gap: 8px; margin-top: 14px; }
+    .nav-btns button { flex: 1; justify-content: center; padding: 9px 12px; }
+    .checklist { margin-top: 14px; padding-top: 12px; border-top: 1.5px solid var(--line); font-size: 12.5px; }
+    .check-item { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; color: var(--muted); }
+    .check-item.checked { color: var(--ink); font-weight: 600; }
+    .flow-edge { stroke-dasharray: 7 5; animation: dash 1.15s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -24; } }
+    .progress-track {
+      height: 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line);
+      overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill { height: 100%; background: var(--sage-strong); transition: width 0.25s ease; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🛡️ <span>FileSnitch (Linux GTK4 + fanotify)</span> <span class="pill" style="cursor:default;">Kernel Gatekeeper</span></div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span style="font-family:var(--mono); font-size:12px; color:var(--muted);">wellkeptsecrets-style explainer</span>
+      <button class="pill" id="themeToggle">🌓 Tema</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <div style="font-weight:800; margin-bottom:10px;">Moduli di FileSnitch</div>
+      <div id="moduleList"></div>
+      <div style="margin-top:14px; padding-top:10px; border-top:1.5px solid var(--line);">
+        <div style="font-size:12px; font-weight:700;" id="progressText">Progresso</div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%;"></div></div>
+      </div>
+    </aside>
+
+    <section class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+        <div>
+          <div style="font-family:var(--mono); font-size:12px; color:var(--muted);" id="moduleKicker">Modulo</div>
+          <h1 style="margin:2px 0 4px 0; font-size:21px;" id="moduleTitle">Titolo</h1>
+          <div style="font-size:13px; color:var(--muted);" id="moduleSub">Sottotitolo</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="pill" id="btnZoom">🔍 Zoom</button>
+          <button class="pill" id="btnReplay">↻ Ripeti</button>
+          <button class="pill" id="btnAuto">▶ Auto</button>
+        </div>
+      </div>
+
+      <div class="metrics-bar" id="metricsBar"></div>
+
+      <div class="stage-box">
+        <svg id="diagramSvg" viewBox="0 0 820 400" style="width:100%; min-width:560px; height:auto; display:block;"></svg>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--sage);"></span> Modulo sicuro / Consenso</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--lavender);"></span> Demone / Socket UNIX</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--peach);"></span> Kernel / Sensore / Allerta</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--rust);"></span> Evento o verdetto attivo</span>
+        </div>
+      </div>
+
+      <div class="stepper" id="stepperRow"></div>
+    </section>
+
+    <aside class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--muted);" id="stepCounter">PASSO 1</span>
+        <span class="pill" style="cursor:default; background:var(--lavender);" id="stepTag">CONTESTO</span>
+      </div>
+      <h2 style="margin:0 0 8px 0; font-size:18px;" id="stepTitle">Titolo Passo</h2>
+
+      <div class="callout">
+        <div class="callout-title" id="calloutTitle">Nel codice reale</div>
+        <div style="font-size:12.5px;" id="calloutBody">Dettaglio.</div>
+        <details style="margin-top:6px; font-size:12px;">
+          <summary style="cursor:pointer; font-weight:700;">Mostra il codice reale</summary>
+          <pre style="margin:6px 0 0 0; font-family:var(--mono); white-space:pre-wrap; font-size:11.5px;" id="calloutCode"></pre>
+        </details>
+      </div>
+
+      <p id="stepBody" style="margin:8px 0; font-size:13.5px;"></p>
+
+      <div class="nav-btns">
+        <button class="pill" id="btnPrev">← Indietro</button>
+        <button class="pill active" id="btnNext">Avanti →</button>
+      </div>
+
+      <div class="checklist">
+        <div style="font-weight:800; margin-bottom:8px;">Imparerai</div>
+        <div id="checklistBox"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const MODULES = [
+      {
+        id: "sensors",
+        title: "01. Sensori Dual-Mode",
+        kicker: "01. user_watcher.py vs engine/filesnitch_sensor.c",
+        sub: "Osservazione immediata senza password e salto al blocco kernel fanotify.",
+        nodes: [
+          { id: "proc", x: 108, y: 112, label: "Spazio Utente", sub: "/proc + inotify", fill: "var(--card)" },
+          { id: "kernel", x: 108, y: 292, label: "Kernel fanotify", sub: "filesnitch-sensor (C)", fill: "var(--peach)" },
+          { id: "daemon", x: 405, y: 202, label: "FileSnitchDaemon", sub: "daemon.py", fill: "var(--lavender)" },
+          { id: "sock", x: 695, y: 112, label: "Socket UNIX", sub: "/dev/shm/filesnitch.sock", fill: "var(--mint)" },
+          { id: "ui", x: 695, y: 292, label: "GTK4 Dashboard", sub: "main_window.py", fill: "var(--sage)" }
+        ],
+        edges: [
+          { id: "s1", from: "proc", to: "daemon", label: "obs CWD/EXEC" },
+          { id: "s2", from: "kernel", to: "daemon", label: "PERM req_id (bloccante)" },
+          { id: "s3", from: "daemon", to: "sock", label: "JSON line stream" },
+          { id: "s4", from: "sock", to: "ui", label: "aggiorna mappa" }
+        ],
+        steps: [
+          {
+            short: "Avvio Libero",
+            tag: "USER MODE",
+            title: "1. Parte senza password con UserModeWatcher",
+            calloutTitle: "Polling /proc + inotify",
+            calloutBody: "user_watcher.py legge /proc/<pid>/cwd ogni 0.45s e apre watch inotify sui percorsi monitorati senza privilegi root.",
+            calloutCode: "os.readlink(f'/proc/{pid}/cwd') -> on_event({ type: 'obs', ops: 'CWD' })",
+            body: "Appena lanci ./filesnitch vedi subito i processi muoversi tra le cartelle. Nessun popup sudo all'apertura.",
+            activeNodes: ["proc", "daemon"],
+            activeEdges: ["s1"],
+            metrics: [
+              { label: "MODALITÀ", val: "user_live" },
+              { label: "PRIVILEGI", val: "Utente standard" },
+              { label: "BLOCCO KERNEL", val: "Spento" }
+            ],
+            learn: "Perché FileSnitch funziona subito anche senza privilegi root"
+          },
+          {
+            short: "Pkexec Root",
+            tag: "KERNEL",
+            title: "2. Upgrade a Gatekeeper Kernel (fanotify)",
+            calloutTitle: "filesnitch-root-daemon via pkexec",
+            calloutBody: "Cliccando Attiva Gatekeeper Root, Polkit avvia filesnitch-root-daemon, che termina eventuali vecchi demoni e lancia bin/filesnitch-sensor.",
+            calloutCode: "subprocess.Popen([str(sensor_bin), '/', '/tmp'], stdout=PIPE)",
+            body: "Il sensore C si aggancia ai mount point con FAN_CLASS_CONTENT, ottenendo il potere di sospendere l'esecuzione prima che un file venga aperto.",
+            activeNodes: ["kernel", "daemon"],
+            activeEdges: ["s2"],
+            metrics: [
+              { label: "MODALITÀ", val: "fanotify_kernel" },
+              { label: "SENSORE", val: "C (gcc -O2)" },
+              { label: "PERMESSI", val: "FAN_OPEN_EXEC_PERM" }
+            ],
+            learn: "Come avviene il passaggio da semplice osservatore a Gatekeeper attivo"
+          },
+          {
+            short: "Anti-Deadlock",
+            tag: "SICUREZZA",
+            title: "3. Cache di deduplica e timeout di sicurezza 15s",
+            calloutTitle: "PERM_TIMEOUT_SEC = 15 in filesnitch_sensor.c",
+            calloutBody: "Se la UI o l'utente non rispondono entro 15 secondi, il sensore C risponde FAN_ALLOW (o la decisione di default) per non bloccare il sistema.",
+            calloutCode: "#define PERM_TIMEOUT_SEC 15\n#define DEDUP_SLOTS 128",
+            body: "Il sensore esclude anche self_pid, daemon_pid e ui_pid per evitare loop infiniti in cui FileSnitch blocca se stesso.",
+            activeNodes: ["kernel", "daemon"],
+            activeEdges: ["s2"],
+            metrics: [
+              { label: "TIMEOUT KERNEL", val: "15 sec" },
+              { label: "SLOT DEDUPLICA", val: "128" },
+              { label: "SELF-EXCLUSION", val: "Attiva" }
+            ],
+            learn: "Come il sensore C evita il freeze di sistema in caso di mancata risposta"
+          },
+          {
+            short: "Stream UI",
+            tag: "IPC",
+            title: "4. Flusso JSON su /dev/shm/filesnitch.sock",
+            calloutTitle: "Shared memory UNIX socket",
+            calloutBody: "Il demone espone un socket UNIX veloce in RAM (/dev/shm/filesnitch.sock) verso i client GTK4 per mappa, KPI ed eventi.",
+            calloutCode: 'SOCKET_PATH = "/dev/shm/filesnitch.sock"',
+            body: "La UI riceve in streaming le transizioni Cartella A -> Cartella B e aggiorna la mappa Cairo senza appesantire il disco.",
+            activeNodes: ["daemon", "sock", "ui"],
+            activeEdges: ["s3", "s4"],
+            metrics: [
+              { label: "CANALE IPC", val: "UNIX Socket (RAM)" },
+              { label: "CODA EVENTI", val: "600 recenti" },
+              { label: "CANVAS", val: "Cairo GTK4" }
+            ],
+            learn: "Come demone root e finestra utente comunicano in sicurezza"
+          }
+        ]
+      },
+      {
+        id: "inspector",
+        title: "02. Analisi /proc & IP",
+        kicker: "02. filesnitch_app/proc_inspector.py",
+        sub: "Identificazione dello script, albero dei genitori, Capabilities e connessioni esterne.",
+        nodes: [
+          { id: "pid", x: 108, y: 112, label: "PID Evento", sub: "/proc/<pid>/", fill: "var(--card)" },
+          { id: "lineage", x: 400, y: 98, label: "Lineage & Script", sub: "cmdline + exe", fill: "var(--lavender)" },
+          { id: "caps", x: 400, y: 292, label: "Diritti & Caps", sub: "UID/eUID + CAP_*", fill: "var(--peach)" },
+          { id: "netproc", x: 695, y: 98, label: "NetworkSocketCache", sub: "/proc/net/tcp*,udp*", fill: "var(--sage)" },
+          { id: "verdict", x: 695, y: 292, label: "Profilo Processo", sub: "classify_ip()", fill: "var(--mint)" }
+        ],
+        edges: [
+          { id: "p1", from: "pid", to: "lineage", label: "risale PPID" },
+          { id: "p2", from: "pid", to: "caps", label: "CapEff hex" },
+          { id: "p3", from: "lineage", to: "netproc", label: "inode socket" },
+          { id: "p4", from: "netproc", to: "verdict", label: "loopback/lan/internet" },
+          { id: "p5", from: "caps", to: "verdict", label: "ALL_ROOT_CAPS" }
+        ],
+        steps: [
+          {
+            short: "Lineage",
+            tag: "CONTESTO",
+            title: "1. Albero completo ed estrazione script",
+            calloutTitle: "INTERPRETER_NAMES in config.py",
+            calloutBody: "Se l'eseguibile è python3, bash, node, php o perl, proc_inspector.py legge cmdline e ricava il file script reale (es. deploy.py).",
+            calloutCode: "#1 systemd(1) -> #2 sshd(1120) -> #3 bash(4401) -> #4 python3[deploy.py]",
+            body: "Così non vedi un generico 'python3', ma sai esattamente quale programma o agente AI è il #4° anello e quale script sta eseguendo.",
+            activeNodes: ["pid", "lineage"],
+            activeEdges: ["p1"],
+            metrics: [
+              { label: "ISPEZIONE", val: "Albero /proc" },
+              { label: "INTERPRETI", val: "Python/Node/Bash+" },
+              { label: "INLINE CODE", val: "Rileva -c" }
+            ],
+            learn: "Come FileSnitch distingue gli script eseguiti tramite interpreti"
+          },
+          {
+            short: "Privilegi",
+            tag: "CAPABILITIES",
+            title: "2. Decodifica UID, eUID e Linux Capabilities",
+            calloutTitle: "decode_capabilities(cap_hex)",
+            calloutBody: "Converte la maschera esadecimale di /proc/<pid>/status in nomi leggibili come CAP_SYS_ADMIN, CAP_SETUID, CAP_NET_ADMIN o ALL_ROOT_CAPS.",
+            calloutCode: 'if val >= 0x1FFFFFFFFFF: return ["ALL_ROOT_CAPS"]',
+            body: "Permette di individuare subito binari SUID, sudo/pkexec o processi che elevano privilegi senza usare l'account root esplicito.",
+            activeNodes: ["pid", "caps", "verdict"],
+            activeEdges: ["p2", "p5"],
+            metrics: [
+              { label: "CONTROLLO", val: "UID / eUID" },
+              { label: "ESCALATION", val: "sudo, pkexec, su" },
+              { label: "CAPS DECODATE", val: "Fino a 8 bit" }
+            ],
+            learn: "Cosa sono le Linux Capabilities lette da /proc"
+          },
+          {
+            short: "IP Esterni",
+            tag: "RETE",
+            title: "3. Correlazione con IP remoti in /proc/net",
+            calloutTitle: "classify_ip(ip_str) -> internet vs lan",
+            calloutBody: "Esamina /proc/net/tcp*, udp* e SSH_CONNECTION per trovare se il processo o un suo genitore è connesso a un IP pubblico Internet.",
+            calloutCode: "def classify_ip(ip_str) -> 'loopback' | 'lan' | 'internet'",
+            body: "Se un processo collegato da IP Internet lancia uno script in /tmp o /home, scatta il trigger EXTERNAL_IP.",
+            activeNodes: ["lineage", "netproc", "verdict"],
+            activeEdges: ["p3", "p4"],
+            metrics: [
+              { label: "CLASSI IP", val: "loopback / lan / internet" },
+              { label: "FONTI", val: "tcp, tcp6, udp, ssh" },
+              { label: "BROWSER", val: "Separati dal rumore" }
+            ],
+            learn: "Come collega un processo di rete al filesystem senza intercettare pacchetti"
+          }
+        ]
+      },
+      {
+        id: "gatekeeper",
+        title: "03. Gatekeeper, Regole & UI",
+        kicker: "03. rules.py · graph_canvas.py · prompt_dialog.py",
+        sub: "I 3 trigger di blocco, la memoria persistente 'Sempre' e la mappa Cairo.",
+        nodes: [
+          { id: "ruleeng", x: 112, y: 112, label: "RuleEngine", sub: "rules/*.json", fill: "var(--sage)" },
+          { id: "eval", x: 405, y: 112, label: "3 Trigger Guard", sub: "Escape / IP / Root", fill: "var(--peach)" },
+          { id: "rev", x: 405, y: 292, label: "Gtk.Revealer", sub: "prompt_dialog.py", fill: "var(--lavender)" },
+          { id: "verdict2", x: 695, y: 112, label: "Verdetto Kernel", sub: "FAN_ALLOW / DENY", fill: "var(--mint)" },
+          { id: "canvas", x: 695, y: 292, label: "Mappa Cairo", sub: "Workspace | Esterne", fill: "var(--card)" }
+        ],
+        edges: [
+          { id: "g1", from: "ruleeng", to: "eval", label: "regola salvata?" },
+          { id: "g2", from: "eval", to: "rev", label: "chiede utente (15s)" },
+          { id: "g3", from: "rev", to: "verdict2", label: "Consenti / Blocca" },
+          { id: "g4", from: "rev", to: "ruleeng", label: "Sempre -> JSON" },
+          { id: "g5", from: "eval", to: "canvas", label: "traccia freccia A -> B" }
+        ],
+        steps: [
+          {
+            short: "3 Guardie",
+            tag: "TRIGGER",
+            title: "1. Quando scatta davvero il Gatekeeper",
+            calloutTitle: "Esclusione CLASSIC_SYSTEM_DAEMONS",
+            calloutBody: "Valuta: (1) Uscita dal Workspace, (2) Script da IP esterno, (3) Privilegi Root — escludendo demoni di sistema noti come systemd, NetworkManager o cron.",
+            calloutCode: 'REASON_STYLES = { "WORKSPACE_ESCAPE", "EXTERNAL_IP", "ROOT_PRIVILEGE" }',
+            body: "Senza questa scrematura i servizi Linux di base farebbero esplodere le notifiche. Così l'attenzione resta su script, AI e comandi sospetti.",
+            activeNodes: ["ruleeng", "eval"],
+            activeEdges: ["g1"],
+            metrics: [
+              { label: "TRIGGER 1", val: "Workspace Escape" },
+              { label: "TRIGGER 2", val: "External IP Script" },
+              { label: "TRIGGER 3", val: "Root Privilege" }
+            ],
+            learn: "Quali sono i 3 controlli e perché systemd/cron vengono filtrati"
+          },
+          {
+            short: "Wayland Safe",
+            tag: "INTERFACCIA",
+            title: "2. Pannello inline in Gtk.Revealer (zero crash Wayland)",
+            calloutTitle: "GatekeeperPromptDialog in prompt_dialog.py",
+            calloutBody: "Non apre finestre modali separate: usa un pannello Gtk.Revealer integrato nella finestra principale con barra conto alla rovescia.",
+            calloutCode: "# Avoids creating separate Wayland transient modal windows",
+            body: "Su GNOME/Wayland finestre modali impilate possono far bloccare la shell. Il pannello inline mostra programma, script, IP, catena e countdown in modo fluido.",
+            activeNodes: ["eval", "rev"],
+            activeEdges: ["g2"],
+            metrics: [
+              { label: "WIDGET", val: "Gtk.Revealer" },
+              { label: "COUNTDOWN", val: "ProgressBar 15s" },
+              { label: "SCELTE", val: "Una volta / Sessione / Sempre" }
+            ],
+            learn: "Perché il prompt è integrato nella finestra invece di un popup separato"
+          },
+          {
+            short: "Regole Sempre",
+            tag: "PERSISTENZA",
+            title: "3. Salvataggio su ~/.config/filesnitch/rules/*.json",
+            calloutTitle: "add_rule(..., duration='always')",
+            calloutBody: "Premendo Sempre, RuleEngine salva un JSON in ~/.config/filesnitch/rules/ mantenendo la proprietà all'utente reale anche se il demone è root.",
+            calloutCode: '~/.config/filesnitch/rules/*.json (action: "ALLOW" | "DENY")',
+            body: "Alle esecuzioni future la regola risponde subito al kernel senza disturbare l'utente, finché non la disattivi o revochi in UI.",
+            activeNodes: ["rev", "verdict2", "ruleeng"],
+            activeEdges: ["g3", "g4"],
+            metrics: [
+              { label: "DURATA", val: "Once / Session / Always" },
+              { label: "PERCORSO", val: "~/.config/filesnitch/rules" },
+              { label: "DECISIONE", val: "FAN_ALLOW / FAN_DENY" }
+            ],
+            learn: "Dove finiscono le regole permanenti in stile OpenSnitch"
+          },
+          {
+            short: "Mappa Cairo",
+            tag: "VISUAL",
+            title: "4. Grafico live Workspace vs Cartelle Esterne",
+            calloutTitle: "FolderMovementCanvas in graph_canvas.py",
+            calloutBody: "Mantiene pid_last_folder in daemon.py per collegare l'ultima cartella visitata alla nuova con frecce direzionali e filtro per processo (Focus).",
+            calloutCode: "self.folder_edges[(src_folder, dst_folder)] -> Cairo draw",
+            body: "A colpo d'occhio vedi se un agente o uno script resta dentro il workspace o sta leggendo/scrivendo in /etc, /tmp o ~/.ssh.",
+            activeNodes: ["eval", "canvas"],
+            activeEdges: ["g5"],
+            metrics: [
+              { label: "SINISTRA", val: "Workspace Attivo" },
+              { label: "DESTRA", val: "Cartelle Esterne" },
+              { label: "TEST SUITE", val: "8/8 unittest OK" }
+            ],
+            learn: "Come FileSnitch costruisce la mappa degli spostamenti tra cartelle"
+          }
+        ]
+      }
+    ];
+
+    let modIdx = 0;
+    let stepIdx = 0;
+    let autoTimer = null;
+    let zoomed = false;
+
+    const byId = (id) => document.getElementById(id);
+
+    function render() {
+      const mod = MODULES[modIdx];
+      const st = mod.steps[stepIdx];
+
+      byId("moduleKicker").textContent = mod.kicker;
+      byId("moduleTitle").textContent = mod.title;
+      byId("moduleSub").textContent = mod.sub;
+
+      const totalSteps = MODULES.reduce((acc, m) => acc + m.steps.length, 0);
+      const doneSoFar = MODULES.slice(0, modIdx).reduce((acc, m) => acc + m.steps.length, 0) + stepIdx + 1;
+      byId("progressText").textContent = `Percorso: ${doneSoFar} / ${totalSteps} passi`;
+      byId("progressFill").style.width = `${Math.round((doneSoFar / totalSteps) * 100)}%`;
+
+      byId("moduleList").innerHTML = MODULES.map((m, i) => `
+        <button class="module-btn ${i === modIdx ? "active" : ""}" onclick="selectModule(${i})">
+          <span>${m.title}</span>
+          <span class="mod-count">${m.steps.length}</span>
+        </button>
+      `).join("");
+
+      byId("metricsBar").innerHTML = st.metrics.map((m) => `
+        <div class="metric">
+          <div class="metric-label">${m.label}</div>
+          <div class="metric-val">${m.val}</div>
+        </div>
+      `).join("");
+
+      byId("stepperRow").innerHTML = mod.steps.map((s, i) => `
+        <button class="step-dot ${i === stepIdx ? "active" : i < stepIdx ? "done" : ""}" onclick="selectStep(${i})">
+          <span class="step-num">${i + 1}</span>
+          <span>${s.short}</span>
+        </button>
+      `).join("");
+
+      byId("stepCounter").textContent = `PASSO ${stepIdx + 1} / ${mod.steps.length}`;
+      byId("stepTag").textContent = st.tag;
+      byId("stepTitle").textContent = st.title;
+      byId("calloutTitle").textContent = st.calloutTitle;
+      byId("calloutBody").textContent = st.calloutBody;
+      byId("calloutCode").textContent = st.calloutCode;
+      byId("stepBody").textContent = st.body;
+
+      byId("btnPrev").disabled = (modIdx === 0 && stepIdx === 0);
+      const nextSame = mod.steps[stepIdx + 1];
+      const nextMod = MODULES[modIdx + 1];
+      byId("btnNext").textContent = nextSame
+        ? `Avanti: ${nextSame.short} →`
+        : nextMod
+          ? `Modulo succ.: ${nextMod.title.split(".")[1].trim()} →`
+          : "✓ Riepilogo completato";
+
+      byId("checklistBox").innerHTML = mod.steps.map((s, i) => `
+        <div class="check-item ${i <= stepIdx ? "checked" : ""}">
+          <span>${i <= stepIdx ? "☑" : "☐"}</span>
+          <span>${s.learn}</span>
+        </div>
+      `).join("");
+
+      renderDiagram(mod, st);
+    }
+
+    function renderDiagram(mod, st) {
+      const svg = byId("diagramSvg");
+      svg.setAttribute("viewBox", zoomed ? "40 35 740 330" : "0 0 820 400");
+      const nodeMap = Object.fromEntries(mod.nodes.map((n) => [n.id, n]));
+
+      const edgesHtml = mod.edges.map((e, idx) => {
+        const a = nodeMap[e.from], b = nodeMap[e.to];
+        const active = st.activeEdges.includes(e.id);
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const padX = 82, padY = 40;
+        const x1 = a.x + ux * (Math.abs(ux) > 0.5 ? padX : padY * 1.1);
+        const y1 = a.y + uy * (Math.abs(uy) > 0.5 ? padY : padX * 0.45);
+        const x2 = b.x - ux * (Math.abs(ux) > 0.5 ? padX : padY * 1.1);
+        const y2 = b.y - uy * (Math.abs(uy) > 0.5 ? padY : padX * 0.45);
+        const t = Math.abs(ux) > 0.4 && Math.abs(uy) > 0.4 ? (idx % 2 === 0 ? 0.36 : 0.64) : 0.5;
+        const mx = x1 + (x2 - x1) * t;
+        const my = y1 + (y2 - y1) * t - 12;
+        return `
+          <g opacity="${active ? 1 : 0.25}">
+            <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+              stroke="${active ? "var(--rust)" : "var(--edge)"}"
+              stroke-width="${active ? 3 : 1.6}"
+              class="${active ? "flow-edge" : ""}"
+              marker-end="url(#arr)" />
+            ${active ? `
+              <rect x="${(mx - 68).toFixed(1)}" y="${(my - 11).toFixed(1)}" width="136" height="20" rx="5"
+                fill="var(--sheet)" stroke="var(--rust)" />
+              <text x="${mx.toFixed(1)}" y="${(my + 3).toFixed(1)}" text-anchor="middle"
+                font-size="11" font-family="var(--mono)" font-weight="700"
+                fill="var(--ink)">${e.label}</text>
+            ` : ""}
+          </g>
+        `;
+      }).join("");
+
+      const nodesHtml = mod.nodes.map((n) => {
+        const active = st.activeNodes.includes(n.id);
+        return `
+          <g opacity="${active ? 1 : 0.45}">
+            ${active ? `<rect x="${n.x - 77}" y="${n.y - 36}" width="160" height="78" rx="13" fill="var(--edge)" opacity="0.20" />` : ""}
+            <rect x="${n.x - 80}" y="${n.y - 39}" width="160" height="78" rx="12"
+              fill="${n.fill}" stroke="var(--edge)" stroke-width="${active ? 2.6 : 1.5}" />
+            <text x="${n.x}" y="${n.y - 7}" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--ink)">${n.label}</text>
+            <rect x="${n.x - 73}" y="${n.y + 6}" width="146" height="21" rx="5" fill="var(--sheet)" stroke="var(--line)" />
+            <text x="${n.x}" y="${n.y + 20.5}" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--muted)">${n.sub}</text>
+          </g>
+        `;
+      }).join("");
+
+      svg.innerHTML = `
+        <defs>
+          <pattern id="wksGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--line)" stroke-width="0.9" opacity="0.65" />
+          </pattern>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--edge)" />
+          </marker>
+        </defs>
+        <rect width="820" height="400" fill="url(#wksGrid)" rx="10" />
+        ${edgesHtml}
+        ${nodesHtml}
+      `;
+    }
+
+    window.selectModule = (i) => { modIdx = i; stepIdx = 0; render(); };
+    window.selectStep = (i) => { stepIdx = i; render(); };
+
+    byId("btnPrev").onclick = () => {
+      if (stepIdx > 0) { stepIdx--; }
+      else if (modIdx > 0) { modIdx--; stepIdx = MODULES[modIdx].steps.length - 1; }
+      render();
+    };
+    byId("btnNext").onclick = () => {
+      const steps = MODULES[modIdx].steps;
+      if (stepIdx < steps.length - 1) { stepIdx++; }
+      else if (modIdx < MODULES.length - 1) { modIdx++; stepIdx = 0; }
+      render();
+    };
+    byId("btnReplay").onclick = () => { stepIdx = 0; render(); };
+    byId("btnZoom").onclick = () => {
+      zoomed = !zoomed;
+      byId("btnZoom").classList.toggle("active", zoomed);
+      render();
+    };
+    byId("btnAuto").onclick = () => {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        byId("btnAuto").textContent = "▶ Auto";
+        byId("btnAuto").classList.remove("active");
+        return;
+      }
+      byId("btnAuto").textContent = "❚❚ Pausa";
+      byId("btnAuto").classList.add("active");
+      autoTimer = setInterval(() => {
+        const steps = MODULES[modIdx].steps;
+        if (stepIdx < steps.length - 1) { stepIdx++; }
+        else { modIdx = (modIdx + 1) % MODULES.length; stepIdx = 0; }
+        render();
+      }, 2800);
+    };
+    byId("themeToggle").onclick = () => {
+      const isDark = document.documentElement.dataset.theme === "dark";
+      document.documentElement.dataset.theme = isDark ? "" : "dark";
+    };
+
+    render();
+  </script>
+</body>
+</html>
